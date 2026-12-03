@@ -74,6 +74,7 @@ class WordEmbedding:
         :param filename: Given name to any files created in this class, no matter what extension
         """
         print('WordEmbedding is running..')
+        self.model = None
         self.filename = filename
         self.w2v = w2v
         self.sg = sg
@@ -203,7 +204,7 @@ class WordEmbedding:
         if ngramlen != None:
             self.ngram_len = ngramlen
 
-        print('Tokenizing')
+        # print('Tokenizing')
         if self.overlapping == True:
             if type(sequences) == str:
                 list_of_ngrams = self.split_ngrams_overlapping(sequences, self.ngram_len)
@@ -251,10 +252,10 @@ class WordEmbedding:
         if ngramlen != None:
             self.ngram_len = ngramlen
 
-        if filename:
+        if filename is not None:
             file = open(filename)
             list1 = self.get_list_seqs(file, AA_substitute=self.AA_substitute)
-        elif list_of_sequences:
+        elif list_of_sequences is not None:
 
             if self.AA_substitute == True:
                 list1 = []
@@ -320,7 +321,7 @@ class WordEmbedding:
 
 #######################
 
-    def word2vec_training(self, sequences: list, ngram_list: list =  None, sg:int= None, vector_size: int = None,
+    def word2vec_training(self, sequences: list, ngram_list: list =  None, sg:int= None, vectordim: int = None,
                           filename: str = None , windowsize = None , epoch = 10):
         """
         Train, save and set a new word embedding model using word2vec algorithm.
@@ -337,8 +338,8 @@ class WordEmbedding:
         print ('Word2Vec..')
         if sg != None:
             self.sg = sg
-        if vector_size != None:
-            self.vectordim = vector_size
+        if vectordim != None:
+            self.vectordim = vectordim
         if ngram_list != None:
             self.ngramlist = ngram_list
         if windowsize != None:
@@ -426,7 +427,12 @@ class WordEmbedding:
         self.ngramlist = list(model.wv.index_to_key)
         return model
 #TODO param**
-    def train_wordembedding(self, w2v: int = None, seqs_tokenized: list = None, ngramlist: list = None, sg:int = None , filename: str = None , save_csv_matrix = True,windowsize = None,epochs = 10):
+    def train_wordembedding(self, w2v: int = None, seqs_tokenized: list = None,
+                            ngramlist: list = None, sg:int = None ,
+                            vectordim = None,
+                            ngram_len = None,
+                            filename: str = None , save_csv_matrix = True,
+                            windowsize = None,epochs = 10):
         """
         Train, save and set a new word embedding model using a specific method.
         :param w2v: Training architecture: 1 for word2vec; otherwise fastText.
@@ -448,9 +454,16 @@ class WordEmbedding:
             self.w2v = w2v
         if ngramlist != None:
             self.ngramlist = ngramlist
+        if windowsize!= None:
+            self.windowsize = windowsize
+        if vectordim != None:
+            self.vectordim = vectordim
+        if ngram_len != None:
+            self.ngram_len = ngram_len
         if filename:
             self.filename = filename
-        path = '/home/igomes/Bumblebee/data_processing'
+
+        path = 'data_processing/'
         # Check whether the specified path exists or not
         isExist = os.path.exists(path)
         if not isExist:
@@ -466,7 +479,11 @@ class WordEmbedding:
                 elif self.sg == 0:
                     filename1 = 'data_processing/word2vecmodel_cbow.model'
 
-            word_vectores = self.word2vec_training(seqs_tokenized, sg=self.sg, filename=filename1,windowsize = windowsize,epoch=epochs)
+            word_vectores = self.word2vec_training(seqs_tokenized,
+                                                   sg=self.sg,
+                                                   filename=filename1,
+                                                   windowsize = windowsize,
+                                                   epoch=epochs)
 
         elif self.w2v == 0:
             if self.filename:
@@ -501,13 +518,19 @@ class WordEmbedding:
         """
         #https://www.shanelynn.ie/word-embeddings-in-python-with-spacy-and-gensim/
         if self.w2v == 1:
-            self.load_w2vmodel(file)
+            model = self.load_w2vmodel(file)
             print('Model Loaded')
+            self.model = model
+            return model
         elif self.w2v == 0:
-            self.load_fasttextmodel(file)
+            model = self.load_fasttextmodel(file)
             print('Model Loaded')
+            self.model = model
+            return model
         else:
             print('Define word embedding tool word2vec or fastText')
+
+
 
     def load_wv_csv_matrix(self,file):
         """
@@ -611,7 +634,7 @@ class WordEmbedding:
             return
         return wordvector
 
-    def get_sequence_dict_vector(self, sequence ):
+    def get_sequence_dict_vector(self, sequence):
         """
         Create a dictionary with N-gram as KEY and a N-dim vector as Value.
         :param sequence: biological sequence
@@ -809,10 +832,12 @@ class WordEmbedding:
                 vectorized_seqs.append(seq_vector)
 
             finalvector = np.array(vectorized_seqs)
+
             if array_flat == True:
                 finalvector = np.reshape(finalvector, (finalvector.shape[0], finalvector.shape[1] * finalvector.shape[2]))
             print('vectors.shape',finalvector.shape)
             return finalvector
+
         elif method in [2, 3]:
             seqs_vector = []
             for i in sequences:
